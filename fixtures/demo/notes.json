@@ -1,0 +1,54 @@
+{
+  "notes": [
+    {
+      "platform": "demo",
+      "source_id": "demo-ritual",
+      "title": "把习惯放在已经会做的事后面",
+      "author": "模拟作者 · 林间",
+      "body": "给新习惯一个具体的触发条件。比如，泡完第一杯茶，就在纸上写下今天最想做的一件事。先试七天，再记录哪些情境下更容易坚持。\n\n这是一篇用于测试导入、阅读和搜索的虚构笔记。",
+      "kind": "image",
+      "status": "partial",
+      "status_reason": "示例没有真实的原始分享链接。",
+      "albums": ["日常实践", "习惯养成"],
+      "assets": [{"path": "media/ritual.jpg", "kind": "image", "name": "模拟配图 · 一杯茶.jpg"}]
+    },
+    {
+      "platform": "demo",
+      "source_id": "demo-attention",
+      "title": "整理书桌，给注意力留出空间",
+      "author": "模拟作者 · 窗边",
+      "body": "开始专注之前，把桌面上和当前任务无关的东西先放到一边。只留下此刻要用的纸、笔和资料。\n\n这是一篇用于测试图片展示和多专辑筛选的虚构笔记。",
+      "kind": "image",
+      "status": "partial",
+      "status_reason": "示例没有真实的原始分享链接。",
+      "albums": ["工作方法", "日常实践"],
+      "assets": [{"path": "media/attention.jpg", "kind": "image", "name": "模拟配图 · 绿植.jpg"}]
+    },
+    {
+      "platform": "demo",
+      "source_id": "demo-reflection",
+      "title": "一次五分钟复盘怎么做",
+      "author": "模拟作者 · 小舟",
+      "body": "问自己三个问题：这一次做了什么？遇到了什么阻力？下一次可以怎么调整？留下一句话就好。\n\n这是虚构的视频笔记，短片与字幕仅用于验证本地媒体。",
+      "kind": "video",
+      "status": "partial",
+      "status_reason": "示例没有真实的原始分享链接，也没有经过内容解析审核。",
+      "albums": ["日常实践"],
+      "transcript": "00:00–00:02　回想这一次做了什么，以及下一次想调整什么。",
+      "assets": [
+        {"path": "media/reflection.jpg", "kind": "image", "name": "模拟封面 · 笔记本.jpg"},
+        {"path": "media/reflection.mp4", "kind": "video", "name": "模拟短片 · 复盘.mp4"}
+      ]
+    },
+    {
+      "platform": "demo",
+      "source_id": "demo-missing",
+      "title": "一条已经无法查看的旧收藏",
+      "author": "模拟作者 · 旧书架",
+      "kind": "video",
+      "status": "unavailable",
+      "status_reason": "模拟原内容失效，仅保留标题和归属。",
+      "albums": []
+    }
+  ]
+}
