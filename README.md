@@ -4,6 +4,8 @@
 
 ## Windows 从零开始
 
+只想用模拟数据验收时，首次安装后依次使用 **开始本地验收.bat**、**恢复验收.bat**、**打开恢复测试库.bat**。导入和下载备份在网页里完成，脚本负责定位备份、恢复和校验。[双击验收图文步骤](docs/windows-acceptance.md)
+
 ```mermaid
 flowchart LR
     A["安装 Python 和 Node.js"] --> B["解压项目"]

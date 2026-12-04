@@ -139,22 +139,23 @@ def _show_browser(stopped: threading.Event, port: int) -> None:
         print("网页尚未通过启动检查。请查看本窗口中的错误信息，必要时按 Ctrl+C 后重试。", flush=True)
 
 
-def _bind_listener() -> socket.socket:
+def _bind_listener(port: int | None = None) -> socket.socket:
+    port = PORT if port is None else port
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        listener.bind((HOST, PORT))
+        listener.bind((HOST, port))
     except OSError as exc:
         listener.close()
         raise LauncherError(
-            f"无法使用本机端口 {PORT}。如果知识库已经启动，请使用原来的窗口。"
+            f"无法使用本机端口 {port}。如果知识库已经启动，请使用原来的窗口。"
             f"如果该端口被其他应用占用，请在确认用途后自行关闭该应用。\n详情：{exc}"
         ) from exc
     return listener
 
 
-def start() -> None:
+def start(data_directory: Path | None = None, *, on_bound=None, port: int | None = None) -> None:
     _check_build()
     try:
         import fastapi  # noqa: F401
@@ -162,15 +163,18 @@ def start() -> None:
     except ImportError as exc:
         raise LauncherError(f"Python 依赖缺失。请双击“首次安装.bat”。\n详情：{exc}") from exc
     from backend.data_paths import DataDirectoryError, resolve_data_directory
+    from backend.app import create_app
 
     try:
-        directory = resolve_data_directory()
+        directory = resolve_data_directory(data_directory)
     except (DataDirectoryError, OSError) as exc:
         raise LauncherError(f"无法打开资料目录。\n详情：{exc}") from exc
-    with _bind_listener() as listener:
+    with _bind_listener(port) as listener:
         port = listener.getsockname()[1]
+        if on_bound is not None:
+            on_bound()
         print(f"资料目录：{directory}", flush=True)
-        config = uvicorn.Config("backend.app:app", host=HOST, port=port, proxy_headers=False)
+        config = uvicorn.Config(create_app(directory), host=HOST, port=port, proxy_headers=False)
         server = uvicorn.Server(config)
         stopped = threading.Event()
         browser = threading.Thread(target=_show_browser, args=(stopped, port), daemon=True)

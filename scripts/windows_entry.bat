@@ -6,6 +6,9 @@ if errorlevel 1 goto folder_failed
 
 if /i "%~1"=="install" goto install
 if /i "%~1"=="start" goto start
+if /i "%~1"=="demo" goto acceptance
+if /i "%~1"=="restore" goto acceptance
+if /i "%~1"=="open" goto acceptance
 echo 无法识别此操作。请双击项目目录中的“首次安装.bat”或“启动知识库.bat”。
 set "result=1"
 goto finish
@@ -39,6 +42,14 @@ if not exist ".venv\Scripts\python.exe" goto not_installed
 ".venv\Scripts\python.exe" -X utf8 -c "import sys; raise SystemExit(sys.version_info[:2] < (3, 11))" >nul 2>&1
 if errorlevel 1 goto broken_venv
 ".venv\Scripts\python.exe" -X utf8 -m scripts.windows_launcher start
+set "result=%errorlevel%"
+goto finish
+
+:acceptance
+if not exist ".venv\Scripts\python.exe" goto not_installed
+".venv\Scripts\python.exe" -X utf8 -c "import sys; raise SystemExit(sys.version_info[:2] < (3, 11))" >nul 2>&1
+if errorlevel 1 goto broken_venv
+".venv\Scripts\python.exe" -X utf8 -m scripts.acceptance %~1
 set "result=%errorlevel%"
 goto finish
 
