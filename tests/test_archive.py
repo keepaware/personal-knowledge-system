@@ -164,7 +164,11 @@ class ArchiveTests(unittest.TestCase):
         self.request("/api/demo", data=b"")
         before = self.request("/api/stats")
         archive = self.root / "export.zip"
-        archive.write_bytes(self.request("/api/backup", as_json=False))
+        downloaded = self.request("/api/backup", as_json=False)
+        archive.write_bytes(downloaded)
+        backups = list((self.library / "backups").glob("*.zip"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(backups[0].read_bytes(), downloaded)
         restored = self.root / "restored"
         restore_backup(archive, restored)
         self.assertEqual(Store(restored).stats(), before)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import closing
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -14,6 +15,7 @@ import sqlite3
 import tempfile
 from typing import TYPE_CHECKING, BinaryIO
 from zipfile import BadZipFile, ZipFile, ZIP_STORED
+import zlib
 
 if TYPE_CHECKING:
     from .store import Store
@@ -74,12 +76,28 @@ def _referenced_blobs(path: Path) -> set[str]:
     return hashes
 
 
-def create_backup(store: Store) -> Path:
-    """Return a verified ZIP in the temporary directory. The caller removes it."""
+def _prepare_output(directory: Path | None) -> tuple[Path, Path | None]:
+    if directory is None:
+        descriptor, filename = tempfile.mkstemp(prefix="knowledge-archive-", suffix=".zip")
+        os.close(descriptor)
+        return Path(filename), None
 
-    fd, filename = tempfile.mkstemp(prefix="knowledge-archive-", suffix=".zip")
-    os.close(fd)
-    archive = Path(filename)
+    directory = Path(directory)
+    if directory.is_symlink():
+        raise BackupError("备份目录不能是符号链接。")
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    descriptor, filename = tempfile.mkstemp(prefix=".archive-", suffix=".partial", dir=directory)
+    os.close(descriptor)
+    staging = Path(filename)
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    unique_id = staging.stem.removeprefix(".archive-")
+    return staging, directory / f"knowledge-backup-{timestamp}-{unique_id}.zip"
+
+
+def create_backup(store: Store, *, directory: Path | None = None) -> Path:
+    """Return a verified ZIP. The caller removes it only for temporary exports."""
+
+    archive, destination = _prepare_output(directory)
     try:
         with tempfile.TemporaryDirectory(prefix="knowledge-snapshot-") as temporary:
             snapshot = Path(temporary) / _DATABASE
@@ -105,12 +123,23 @@ def create_backup(store: Store) -> Path:
             if referenced - available:
                 raise BackupError("本地归档缺少数据库所引用的原始文件。")
             manifest = {}
+            skipped_unreferenced = []
+            # A crash during import can leave good, unreferenced blobs. Keep them,
+            # but do not let an unrelated bad blob block a valid archive snapshot.
+            for digest in sorted(available - referenced):
+                try:
+                    with store.blob_path(digest).open("rb") as source:
+                        if hashlib.file_digest(source, "sha256").hexdigest() == digest:
+                            continue
+                except OSError:
+                    pass
+                skipped_unreferenced.append(digest)
             with ZipFile(archive, "w", compression=ZIP_STORED) as package:
                 with snapshot.open("rb") as source, package.open(
                     _DATABASE, "w", force_zip64=True
                 ) as entry:
                     manifest[_DATABASE] = _copy_and_hash(source, entry)
-                for digest in sorted(available):
+                for digest in sorted(available.difference(skipped_unreferenced)):
                     name = f"blobs/{digest}"
                     with store.blob_path(digest).open("rb") as source, package.open(
                         name, "w", force_zip64=True
@@ -119,14 +148,22 @@ def create_backup(store: Store) -> Path:
                     if metadata["sha256"] != digest:
                         raise BackupError(f"归档文件校验失败（{digest}）。")
                     manifest[name] = metadata
-                encoded = json.dumps(
-                    {"format": _FORMAT, "version": _VERSION, "files": manifest},
-                    sort_keys=True,
-                ).encode("utf-8")
+                summary = {"format": _FORMAT, "version": _VERSION, "files": manifest}
+                if skipped_unreferenced:
+                    summary["skipped_unreferenced_blobs"] = skipped_unreferenced
+                encoded = json.dumps(summary, sort_keys=True).encode("utf-8")
                 if len(encoded) > _MANIFEST_LIMIT:
                     raise BackupError("备份清单超出当前格式支持的大小。")
                 package.writestr(_MANIFEST, encoded)
-        return archive
+        if destination is None:
+            return archive
+        with archive.open("rb+") as completed:
+            os.fsync(completed.fileno())
+        # A completed backup appears atomically with no overwrite, even if two
+        # exports finish at the same time. The staging file is on the same volume.
+        os.link(archive, destination)
+        archive.unlink()
+        return destination
     except BaseException:
         archive.unlink(missing_ok=True)
         raise
@@ -172,6 +209,10 @@ def _require_new_directory(destination: Path) -> None:
         raise BackupError("恢复目标已存在。请选择一个新的目录名称。")
 
 
+def _open_private(path: str, flags: int) -> int:
+    return os.open(path, flags, 0o600)
+
+
 def restore_backup(archive: Path, destination: Path) -> Path:
     """Check all archive contents before publishing to a new library directory."""
 
@@ -181,21 +222,23 @@ def restore_backup(archive: Path, destination: Path) -> Path:
     _require_new_directory(destination)
     staging = Path(tempfile.mkdtemp(prefix=".knowledge-restore-", dir=destination.parent))
     try:
-        (staging / "blobs").mkdir()
+        (staging / "blobs").mkdir(mode=0o700)
         with ZipFile(archive) as package:
             files = _manifest_entries(package)
             for name, expected in files.items():
-                with package.open(name) as source, (staging / name).open("xb") as target:
+                with package.open(name) as source, open(staging / name, "xb", opener=_open_private) as target:
                     actual = _copy_and_hash(source, target, expected["size"])
-                if actual != expected:
-                    raise BackupError(f"文件校验失败（{name}）。")
+                    if actual != expected:
+                        raise BackupError(f"文件校验失败（{name}）。")
+                    target.flush()
+                    os.fsync(target.fileno())
         hashes = _referenced_blobs(staging / _DATABASE)
         if any(f"blobs/{digest}" not in files for digest in hashes):
             raise BackupError("备份缺少数据库所引用的原始文件。")
         _require_new_directory(destination)
         staging.rename(destination)
         return destination
-    except (BadZipFile, UnicodeError, json.JSONDecodeError, NotImplementedError, RuntimeError) as exc:
+    except (BadZipFile, UnicodeError, json.JSONDecodeError, RuntimeError, zlib.error) as exc:
         raise BackupError("无法读取备份压缩包，文件可能已损坏。") from exc
     finally:
         if staging.exists():

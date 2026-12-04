@@ -2,18 +2,17 @@
 
 from contextlib import asynccontextmanager
 import io
-import os
 from pathlib import Path
 import zipfile
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .backup import BackupError, create_backup
+from .data_paths import resolve_data_directory
 from .importer import MAX_UPLOAD_BYTES, import_file, resume_import
 from .store import Store
 
@@ -30,7 +29,7 @@ INLINE_MIME = {
 def create_app(data_directory: Path | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        root = data_directory or Path(os.environ.get("PKS_DATA_DIR", PROJECT / "data"))
+        root = resolve_data_directory(data_directory)
         application.state.store = Store(root)
         yield
 
@@ -155,15 +154,15 @@ def create_app(data_directory: Path | None = None) -> FastAPI:
 
     @application.get("/api/backup")
     def backup(request: Request):
+        store = request.app.state.store
         try:
-            path = create_backup(request.app.state.store)
+            path = create_backup(store, directory=store.root / "backups")
         except (BackupError, OSError) as exc:
             raise HTTPException(500, "备份未完成。请检查本机磁盘空间和归档完整性，再重试。") from exc
         return FileResponse(
             path,
-            filename="personal-knowledge-backup.zip",
+            filename=path.name,
             media_type="application/zip",
-            background=BackgroundTask(path.unlink, missing_ok=True),
         )
 
     if FRONTEND.is_dir():

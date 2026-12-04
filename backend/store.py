@@ -46,15 +46,22 @@ class Store:
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.db_path = self.root / "library.sqlite3"
         self.blobs = self.root / "blobs"
-        self.blobs.mkdir(mode=0o700, exist_ok=True)
         self.fts = False
         with self.connect() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0, 1):
                 raise ValueError(f"不支持的资料库版本：{version}")
             if version == 0:
-                db.executescript(_SCHEMA.read_text(encoding="utf-8"))
+                if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone() is not None:
+                    raise ValueError("此目录已有无法识别的 SQLite 数据库，请选择其他目录。")
+                db.executescript("BEGIN IMMEDIATE;\n" + _SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
+            elif db.execute(
+                """SELECT COUNT(*) FROM sqlite_master WHERE type='table'
+                   AND name IN ('notes', 'note_snapshots', 'import_batches', 'snapshot_assets')"""
+            ).fetchone()[0] != 4:
+                raise ValueError("资料库缺少必要的表。请保留当前文件，并检查备份。")
             self._setup_search(db)
+        self.blobs.mkdir(mode=0o700, exist_ok=True)
 
     @contextmanager
     def connect(self):

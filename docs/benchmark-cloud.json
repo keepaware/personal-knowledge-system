@@ -1,0 +1,147 @@
+{
+  "started_at_utc": "2026-12-04T09:21:23+00:00",
+  "finished_at_utc": "2026-12-04T09:22:20+00:00",
+  "total_seconds": 57.326626,
+  "machine": {
+    "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "architecture": "x86_64",
+    "processor": "AMD EPYC 9V74 80-Core Processor",
+    "logical_cpu_count": 5,
+    "process_cpu_affinity_count": 5,
+    "host_memory_bytes": 35743723520,
+    "container_cpu_quota": "400000 100000",
+    "container_memory_limit": "34359738368",
+    "work_filesystem_free_bytes": 63724986368,
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "node": "v24.22.3"
+  },
+  "workload": {
+    "notes": 15000,
+    "albums": 300,
+    "updates": 100
+  },
+  "sqlite_fts5_trigram": true,
+  "initial_import": {
+    "seconds": 30.97525,
+    "payload_bytes": 333880,
+    "counts": {
+      "imported": 15000,
+      "duplicate": 0,
+      "updated": 0,
+      "failed": 0
+    }
+  },
+  "albums": {
+    "album_count": 300,
+    "all_album_filters_exact": true,
+    "membership_edges": 18000,
+    "notes_with_multiple_albums": 3000,
+    "all_album_checks_seconds": 2.520132
+  },
+  "searches": [
+    {
+      "term": "归档练习",
+      "field": "title",
+      "hits": 2143,
+      "expected_hits": 2143,
+      "exact_match": true,
+      "first_page_milliseconds": [
+        8.915,
+        9.163,
+        8.338,
+        8.942,
+        9.459
+      ],
+      "first_page_median_milliseconds": 8.942,
+      "all_pages_seconds": 0.211646
+    },
+    {
+      "term": "习惯",
+      "field": "body",
+      "hits": 1364,
+      "expected_hits": 1364,
+      "exact_match": true,
+      "first_page_milliseconds": [
+        19.802,
+        17.924,
+        18.425,
+        18.751,
+        19.234
+      ],
+      "first_page_median_milliseconds": 18.751,
+      "all_pages_seconds": 0.273385
+    },
+    {
+      "term": "模拟作者甲",
+      "field": "author",
+      "hits": 1154,
+      "expected_hits": 1154,
+      "exact_match": true,
+      "first_page_milliseconds": [
+        6.676,
+        10.049,
+        43.932,
+        9.559,
+        8.918
+      ],
+      "first_page_median_milliseconds": 9.559,
+      "all_pages_seconds": 0.084044
+    },
+    {
+      "term": "绝无匹配词",
+      "field": "none",
+      "hits": 0,
+      "expected_hits": 0,
+      "exact_match": true,
+      "first_page_milliseconds": [
+        0.405,
+        0.309,
+        0.331,
+        0.284,
+        0.272
+      ],
+      "first_page_median_milliseconds": 0.309,
+      "all_pages_seconds": 0.000472
+    }
+  ],
+  "duplicate_import": {
+    "seconds": 20.991238,
+    "payload_bytes": 333880,
+    "counts": {
+      "imported": 0,
+      "duplicate": 15000,
+      "updated": 0,
+      "failed": 0
+    }
+  },
+  "updated_import": {
+    "seconds": 0.228097,
+    "payload_bytes": 53780,
+    "counts": {
+      "imported": 0,
+      "duplicate": 0,
+      "updated": 100,
+      "failed": 0
+    }
+  },
+  "versions": {
+    "notes": 15000,
+    "snapshots": 15100,
+    "all_updated_versions_exact": true
+  },
+  "storage": {
+    "sqlite_bytes": 25731072,
+    "blob_bytes": 418874,
+    "blob_count": 4,
+    "backup_zip_bytes": 26152004
+  },
+  "backup_restore": {
+    "export_seconds": 0.319116,
+    "restore_and_open_seconds": 0.26485,
+    "restored_database_and_blobs_exact": true,
+    "source_unchanged": true,
+    "restored_media_links": 37,
+    "restored_unique_media_files": 2
+  }
+}

@@ -553,6 +553,7 @@ function Backup() {
         <span className="drop-icon"><ArrowDownToLine size={23} strokeWidth={1.65} /></span>
         <h2>导出完整备份</h2>
         <p>备份包含 SQLite 数据库、原始导入文件、已保存的媒体与校验清单。</p>
+        <p>导出成功后，数据目录的 <code>backups</code> 文件夹也会保留一份。</p>
         <a className="button primary" href="/api/backup" download><ArrowDownToLine size={17} /> 下载备份 ZIP</a>
       </section>
       <section className="panel backup-panel">
